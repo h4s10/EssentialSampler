@@ -1,7 +1,7 @@
 param([string]$BuildDir = 'build/windows/Release')
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
-$version = '0.7.0'
+$version = '0.7.1'
 $build = (Resolve-Path -LiteralPath $BuildDir).Path
 foreach ($format in @('VST3', 'all')) {
     $name = "EssentialSampler-$version-Windows-x64-$format"

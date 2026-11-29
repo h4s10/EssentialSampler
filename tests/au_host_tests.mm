@@ -2,6 +2,7 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioToolbox/AUCocoaUIView.h>
 #include "State.hpp"
+#include "cocoa_resize_helpers.hpp"
 #include <cassert>
 #include <cstdio>
 #include <dlfcn.h>
@@ -167,6 +168,22 @@ int main(int argc,char**argv){@autoreleasepool{
     id<AUCocoaUIBase> viewFactory=[[cls alloc]init];NSView* view=nil;
     if(direct){std::shared_ptr<au::Context> context;UInt32 bytes=sizeof(context);ok(AudioUnitGetProperty(u,64000,0,0,&context,&bytes));view=[NSClassFromString(@"HasioLoopAUContainer") alloc];view=[(HasioLoopAUTestContainer*)view initWithContext:context];}
     else view=[viewFactory uiViewForAudioUnit:u withSize:NSMakeSize(1280,860)];assert(view&&view.frame.size.width==1280);
+    assert((view.autoresizingMask & (NSViewWidthSizable | NSViewHeightSizable)) == (NSViewWidthSizable | NSViewHeightSizable));
+    [view setFrameSize:NSMakeSize(960,645)];
+    NSView* editor=view.subviews.firstObject;assert(editor);
+    assert(editor.frame.size.width==960 && editor.frame.size.height==645);
+    assert(editor.bounds.size.width==1280 && editor.bounds.size.height==860);
+    NSView* host=[[NSView alloc]initWithFrame:NSMakeRect(0,0,960,645)];[host addSubview:view];
+    [host setFrameSize:NSMakeSize(1600,1075)];
+    assert(view.frame.size.width==1600 && editor.frame.size.width==1600);
+    assert(view.frame.size.height==1075 && editor.frame.size.height==1075);
+    NSWindow* resizeWindow=[[NSWindow alloc]initWithContentRect:host.bounds styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];resizeWindow.contentView=host;
+    __block int frameChanges=0;
+    id observer=[[NSNotificationCenter defaultCenter]addObserverForName:NSViewFrameDidChangeNotification object:view queue:nil usingBlock:^(NSNotification*){++frameChanges;}];
+    dragResizeGrip(editor,resizeWindow,-320,-215);
+    assert(view.frame.size.width==1280 && view.frame.size.height==860);
+    assert(editor.frame.size.width==1280 && frameChanges>0);
+    [[NSNotificationCenter defaultCenter]removeObserver:observer];
     CFRelease(ui.mCocoaAUViewBundleLocation);CFRelease(ui.mCocoaAUViewClass[0]);
     ok(AudioComponentInstanceDispose(u)); // Editor must safely outlive its unit.
     [view removeFromSuperview];view=nil;

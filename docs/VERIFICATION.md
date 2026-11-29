@@ -1,4 +1,14 @@
-# Verification — 0.7.0
+# Verification — 0.7.1
+
+## macOS resize patch — 2026-11-29
+
+The complete `scripts/test.sh` suite passed: FFT/DSP/FX/bandwidth sanitizer tests, actual VST3 bundle, Cocoa UI/file loading and keyboard tests, direct AU ABI, signatures and 10 installer regressions. Resize regressions first failed on 0.7.0 at VST3 `canResize` and AU autoresizing-mask checks, then passed with the fix. Additional checks cover host-accepted/refused VST3 grip requests, detached host frames, AU frame notifications and parent resizing, invalid dimensions, 60–200% grip limits, native field hit testing and scaled loop/control gestures.
+
+Rendered editors at 768 × 516, 1280 × 860 and 1600 × 1075 were inspected. The installed AU reports version 0.7.1 and passes `arch -arm64 auval -v aumu HsLp Hasi` with **AU VALIDATION SUCCEEDED**. Logic Pro 13 loaded the installed 0.7.1 Cocoa editor. The UI automation service could not drag the floating plugin window (`noWindowsAvailable`), so manual resize behavior in Logic is not claimed as verified. VST3 resizing was tested in the native test host, not a commercial VST3 DAW.
+
+The installer's broad `auval -a` discovery probe was terminated by the OS on this machine and reported a discovery failure after installing both bundles. Targeted validation above succeeded independently. Previous plugin bundles and project sources were backed up by the installer/updater. This patch does not change DSP, state, plugin identities or the Windows editor's fixed-size behavior.
+
+# Previous verification — 0.7.0
 
 ## macOS
 

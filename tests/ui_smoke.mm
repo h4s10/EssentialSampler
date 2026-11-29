@@ -1,5 +1,6 @@
 #include "Editor.hpp"
 #include "AudioFile.hpp"
+#include "cocoa_resize_helpers.hpp"
 #include <cassert>
 #include <iostream>
 using namespace hasio;
@@ -12,6 +13,29 @@ int main(int argc, char** argv) {
         auto model = std::make_shared<Model>();
         NSWindow* window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 1280, 860) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
         HLView* view = [[HLView alloc] initWithModel:model]; window.contentView = view;
+        [window setContentSize:NSMakeSize(960,645)];
+        assert(view.frame.size.width == 960 && view.frame.size.height == 645);
+        assert(view.bounds.size.width == 1280 && view.bounds.size.height == 860);
+        NSPoint scaled = [view convertPoint:NSMakePoint(640,430) toView:nil];
+        assert(std::abs(scaled.x - 480) < .01 && std::abs(scaled.y - 322.5) < .01);
+        [view setResizeRequest:[window](NSSize size){[window setContentSize:size];}];
+        dragResizeGrip(view,window,-10000,-10000);
+        assert(view.frame.size.width==768 && view.frame.size.height==516);
+        for (auto size : {NSMakeSize(768,516), NSMakeSize(1280,860), NSMakeSize(1600,1075)}) {
+            [window setContentSize:size]; [view display];
+            auto bitmap=[view bitmapImageRepForCachingDisplayInRect:view.bounds];
+            [view cacheDisplayInRect:view.bounds toBitmapImageRep:bitmap];
+            NSString* path=[NSString stringWithFormat:@"build/ui-resize-%.0f.png",size.width];
+            assert([[bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}]writeToFile:path atomically:YES]);
+            NSView* field=[view viewWithTag:Start];
+            NSPoint fieldCenter=[field convertPoint:NSMakePoint(NSMidX(field.bounds),NSMidY(field.bounds)) toView:nil];
+            assert([view hitTest:fieldCenter]==field);
+        }
+        dragResizeGrip(view,window,10000,10000);
+        assert(view.frame.size.width==2560 && view.frame.size.height==1720);
+        [view setFrameSize:NSMakeSize(0,0)];
+        assert(view.frame.size.width==2560 && view.bounds.size.width==1280);
+        [window setContentSize:NSMakeSize(960,645)];
         // Native numeric region fields must edit the real loop, not just display text.
         auto* startField = static_cast<NSTextField*>([view viewWithTag:Start]);
         auto* endField = static_cast<NSTextField*>([view viewWithTag:End]);

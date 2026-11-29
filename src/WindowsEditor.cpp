@@ -653,7 +653,7 @@ struct WindowsEditor::Impl {
         for (int i = 0; i < 2; ++i) button(dc, octaveButton(i), i ? L"+" : L"−");
         label(dc, L"Octave", {28, 756, 88, 18}, 11, 0x85858f, false, DT_CENTER); line(dc, 1115, 764, 1115, 818, 0x444449);
         label(dc, format(L"%d / 16 voices", model->activeVoices.load()), {1134, 784, 118, 22}, 14, muted, false, DT_CENTER);
-        auto status = model->getStatus(); label(dc, status.empty() ? L"Essential Sampler  ·  0.7.0" : wide(status), {28, 840, 1180, 16}, 10, status.empty() ? 0x65656f : 0xffb58a);
+        auto status = model->getStatus(); label(dc, status.empty() ? L"Essential Sampler  ·  0.7.1" : wide(status), {28, 840, 1180, 16}, 10, status.empty() ? 0x65656f : 0xffb58a);
     }
     void paint(HDC dc) {
         HDC buffer = CreateCompatibleDC(dc); HBITMAP bitmap = CreateCompatibleBitmap(dc, editorWidth, editorHeight);

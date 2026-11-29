@@ -83,6 +83,19 @@ static LRESULT CALLBACK hostWindowProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) 
     return DefWindowProcW(hwnd, msg, w, l);
 }
 #endif
+#ifndef _WIN32
+#include "cocoa_resize_helpers.hpp"
+struct ResizeHost final : IPlugFrame {
+    int requests = 0, refs = 1; bool accept = true;
+    tresult PLUGIN_API queryInterface(const TUID, void** out) override { if (out) *out=nullptr; return kNoInterface; }
+    uint32 PLUGIN_API addRef() override { return ++refs; }
+    uint32 PLUGIN_API release() override { return --refs; }
+    tresult PLUGIN_API resizeView(IPlugView* view, ViewRect* rect) override {
+        ++requests;
+        return accept ? view->onSize(rect) : kResultFalse;
+    }
+};
+#endif
 int main(int argc, char** argv) {
     assert(argc == 2);
 #ifdef _WIN32
@@ -108,7 +121,7 @@ int main(int argc, char** argv) {
         DECLARE_UID(expectedId, 0x48415349, 0x4F4C4F4F, 0x50565354, 0x33000001)
         assert(std::memcmp(info.cid, expectedId, 16) == 0);
         IPluginFactory2* f2 = nullptr; assert(factory->queryInterface(IPluginFactory2_iid, reinterpret_cast<void**>(&f2)) == kResultOk);
-        PClassInfo2 info2{}; assert(f2->getClassInfo2(0, &info2) == kResultOk); assert(std::string(info2.subCategories) == "Instrument|Sampler"); assert(std::string(info2.version) == "0.7.0"); f2->release();
+        PClassInfo2 info2{}; assert(f2->getClassInfo2(0, &info2) == kResultOk); assert(std::string(info2.subCategories) == "Instrument|Sampler"); assert(std::string(info2.version) == "0.7.1"); f2->release();
         IComponent* comp = nullptr;
         assert(factory->createInstance(info.cid, IComponent_iid, reinterpret_cast<void**>(&comp)) == kResultOk);
         assert(comp->initialize(nullptr) == kResultOk);
@@ -276,6 +289,33 @@ int main(int argc, char** argv) {
         assert(editor->attached((__bridge void*)parent, kPlatformTypeNSView) == kResultOk); assert(parent.subviews.count == 1);
         assert(parent.subviews[0].bounds.size.width == editorSize.getWidth() && parent.subviews[0].bounds.size.height == editorSize.getHeight());
         NSView* child = parent.subviews.firstObject;
+        assert(editor->canResize() == kResultTrue);
+        ViewRect resized(0, 0, 960, 645);
+        assert(editor->checkSizeConstraint(&resized) == kResultOk);
+        assert(resized.getWidth() == 960 && resized.getHeight() == 645);
+        assert(editor->onSize(&resized) == kResultOk);
+        assert(editor->getSize(&editorSize) == kResultOk && editorSize.getWidth() == 960 && editorSize.getHeight() == 645);
+        assert(child.frame.size.width == 960 && child.frame.size.height == 645);
+        assert(child.bounds.size.width == 1280 && child.bounds.size.height == 860);
+        ViewRect invalid(0, 0, 0, -1);
+        assert(editor->onSize(&invalid) != kResultOk);
+        assert(editor->onSize(nullptr) == kInvalidArgument);
+        ViewRect tiny(17, 23, 18, 24); assert(editor->checkSizeConstraint(&tiny) == kResultOk);
+        assert(tiny.left == 17 && tiny.top == 23 && tiny.getWidth() == 768 && tiny.getHeight() == 516);
+        ViewRect huge(0, 0, 9000, 9000); assert(editor->checkSizeConstraint(&huge) == kResultOk);
+        assert(huge.getWidth() == 2560 && huge.getHeight() == 1720);
+
+        ResizeHost resizeHost; assert(editor->setFrame(&resizeHost) == kResultOk);
+        dragResizeGrip(child, hostWindow, 320, 215);
+        assert(resizeHost.requests == 1 && child.frame.size.width == 1280 && child.frame.size.height == 860);
+        assert(editor->getSize(&editorSize) == kResultOk && editorSize.getWidth() == 1280);
+        resizeHost.accept = false;
+        dragResizeGrip(child, hostWindow, -320, -215);
+        assert(resizeHost.requests == 2 && child.frame.size.width == 1280);
+        assert(editor->setFrame(nullptr) == kResultOk && resizeHost.refs == 1);
+        dragResizeGrip(child, hostWindow, -320, -215);
+        assert(child.frame.size.width == 1280);
+        assert(editor->onSize(&resized) == kResultOk);
         NSPoint point = [child convertPoint:NSMakePoint(400, 350) toView:nil];
         NSEvent* click = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDown location:point modifierFlags:0 timestamp:0 windowNumber:hostWindow.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
         [child mouseDown:click]; [child mouseUp:click];

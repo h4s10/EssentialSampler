@@ -46,6 +46,7 @@ class Editor final : public IPlugView {
     HLView* __strong view = nil;
 #endif
     IPlugFrame* frame = nullptr;
+    ViewRect size{0, 0, editorWidth, editorHeight};
 public:
     explicit Editor(Plugin* p);
     ~Editor();
@@ -75,8 +76,18 @@ public:
     tresult PLUGIN_API onWheel(float) override { return kResultFalse; }
     tresult PLUGIN_API onKeyDown(char16, int16, int16) override { return kResultFalse; }
     tresult PLUGIN_API onKeyUp(char16, int16, int16) override { return kResultFalse; }
-    tresult PLUGIN_API getSize(ViewRect* r) override { if (!r) return kInvalidArgument; *r = ViewRect(0, 0, editorWidth, editorHeight); return kResultOk; }
-    tresult PLUGIN_API onSize(ViewRect* r) override { return r && r->getWidth() == editorWidth && r->getHeight() == editorHeight ? kResultOk : kResultFalse; }
+    tresult PLUGIN_API getSize(ViewRect* r) override { if (!r) return kInvalidArgument; *r = size; return kResultOk; }
+    tresult PLUGIN_API onSize(ViewRect* r) override {
+        if (!r) return kInvalidArgument;
+#ifdef _WIN32
+        return r->getWidth() == editorWidth && r->getHeight() == editorHeight ? kResultOk : kResultFalse;
+#else
+        if (r->getWidth() <= 0 || r->getHeight() <= 0) return kResultFalse;
+        size = *r;
+        [view setFrameSize:NSMakeSize(r->getWidth(), r->getHeight())];
+        return kResultOk;
+#endif
+    }
     tresult PLUGIN_API onFocus(TBool state) override {
 #ifdef _WIN32
         if (!state && view) view->stopNotes();
@@ -86,8 +97,23 @@ public:
         return kResultOk;
     }
     tresult PLUGIN_API setFrame(IPlugFrame* f) override { if (f) f->addRef(); if (frame) frame->release(); frame = f; return kResultOk; }
-    tresult PLUGIN_API canResize() override { return kResultFalse; }
-    tresult PLUGIN_API checkSizeConstraint(ViewRect* r) override { if (!r) return kInvalidArgument; r->right = r->left + editorWidth; r->bottom = r->top + editorHeight; return kResultOk; }
+    tresult PLUGIN_API canResize() override {
+#ifdef _WIN32
+        return kResultFalse;
+#else
+        return kResultTrue;
+#endif
+    }
+    tresult PLUGIN_API checkSizeConstraint(ViewRect* r) override {
+        if (!r) return kInvalidArgument;
+#ifdef _WIN32
+        r->right = r->left + editorWidth; r->bottom = r->top + editorHeight;
+#else
+        r->right = r->left + std::clamp(r->getWidth(), editorMinWidth, editorMaxWidth);
+        r->bottom = r->top + std::clamp(r->getHeight(), editorMinHeight, editorMaxHeight);
+#endif
+        return kResultOk;
+    }
 };
 
 // A VST3 single-component instrument. Hosts query IEditController on the same
@@ -278,6 +304,14 @@ tresult Editor::attached(void* parent, FIDString type) {
                change:[p](uint32_t id, double v) { p->change(id, v); }
                   end:[p](uint32_t id) { p->endEdit(id); }
                 dirty:[p]() { p->dirty(); }];
+    [view setFrameSize:NSMakeSize(size.getWidth(), size.getHeight())];
+    // The VST3 host owns resize negotiation; don't independently follow its parent.
+    view.autoresizingMask = NSViewNotSizable;
+    [view setResizeRequest:[this](NSSize requested) {
+        if (!frame) return;
+        ViewRect rect(0, 0, static_cast<int32>(requested.width), static_cast<int32>(requested.height));
+        frame->resizeView(this, &rect); // The host calls onSize only when accepted.
+    }];
     [(__bridge NSView*)parent addSubview:view]; return kResultOk;
 #endif
 }
@@ -302,7 +336,7 @@ public:
     tresult PLUGIN_API getClassInfo2(int32 index, PClassInfo2* info) override {
         if (index || !info) return kInvalidArgument; *info = {}; std::memcpy(info->cid, componentId, 16);
         info->cardinality = PClassInfo::kManyInstances; ascii(info->category, kVstAudioEffectClass); ascii(info->name, "Essential Sampler");
-        ascii(info->subCategories, "Instrument|Sampler"); ascii(info->vendor, "hasio"); ascii(info->version, "0.7.0"); ascii(info->sdkVersion, "VST 3.8.0"); return kResultOk;
+        ascii(info->subCategories, "Instrument|Sampler"); ascii(info->vendor, "hasio"); ascii(info->version, "0.7.1"); ascii(info->sdkVersion, "VST 3.8.0"); return kResultOk;
     }
     tresult PLUGIN_API createInstance(FIDString cid, FIDString iid, void** out) override {
         if (!out) return kInvalidArgument; *out = nullptr; if (!same(cid, componentId)) return kNoInterface;

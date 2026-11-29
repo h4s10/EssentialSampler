@@ -140,12 +140,18 @@ int keyboardPitch(NSEvent* event) {
     int _drag, _slider, _mouseNote, _keyboardBase, _lastSyncLength;
     bool _dropHover, _detached, _hosted, _fxTab;
     int _fxSlider;
+    std::function<void(NSSize)> _resizeRequest;
+    NSPoint _resizeStart;
+    NSSize _resizeSize;
     std::array<bool, 128> _held;
     // Match releases by physical key: characters/modifiers may change while held.
     std::array<int, 128> _keyboardNotes;
 }
 - (instancetype)initWithModel:(std::shared_ptr<Model>)model {
     if ((self = [super initWithFrame:NSMakeRect(0, 0, editorWidth, editorHeight)])) {
+        self.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+        self.autoresizesSubviews = NO;
+        [self setBoundsSize:NSMakeSize(editorWidth, editorHeight)];
         _model = std::move(model); _viewLength = 1; _mouseNote = -1; _keyboardBase = 48; _lastSyncLength = 3;
         _drag = 0; _slider = -1; _held.fill(false); _keyboardNotes.fill(-1);
         self.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
@@ -183,6 +189,15 @@ int keyboardPitch(NSEvent* event) {
     return self;
 }
 - (BOOL)isFlipped { return YES; }
+- (void)setFrameSize:(NSSize)size {
+    if (!std::isfinite(size.width) || !std::isfinite(size.height) || size.width <= 0 || size.height <= 0) return;
+    [super setFrameSize:size];
+    // Drawing, native controls and event conversion share one logical canvas.
+    [self setBoundsSize:NSMakeSize(editorWidth, editorHeight)];
+    [self setNeedsDisplay:YES];
+}
+- (void)setResizeRequest:(std::function<void(NSSize)>)request { _resizeRequest = std::move(request); }
+
 - (BOOL)acceptsFirstResponder { return !_hosted; }
 - (void)setHosted:(BOOL)hosted {
     _hosted = hosted;
@@ -223,7 +238,7 @@ int keyboardPitch(NSEvent* event) {
     if (_detached) return;
     _detached = true; [self finishGesture]; [self stopNotes]; [_timer invalidate]; _timer = nil;
     [[NSNotificationCenter defaultCenter] removeObserver:self];
-    _begin = {}; _end = {}; _change = {}; _dirty = {};
+    _begin = {}; _end = {}; _change = {}; _dirty = {}; _resizeRequest = {};
 }
 - (void)dealloc { [_timer invalidate]; [[NSNotificationCenter defaultCenter] removeObserver:self]; }
 - (void)stopNotes {
@@ -517,8 +532,12 @@ int keyboardPitch(NSEvent* event) {
     label(@"Octave", NSMakeRect(28, 756, 88, 18), 11, 0x85858f, false, NSTextAlignmentCenter);
     line(1115, 764, 1115, 818, 0x444449);
     label([NSString stringWithFormat:@"%d / 16 voices", _model->activeVoices.load()], NSMakeRect(1134, 784, 118, 22), 14, 0xa3a3aa, false, NSTextAlignmentCenter);
+    if (_resizeRequest) {
+        for (int inset : {6, 12, 18})
+            line(editorWidth - inset - 4, editorHeight - 4, editorWidth - 4, editorHeight - inset - 4, 0x92929c, 1.5);
+    }
     auto status = _model->getStatus();
-    label(status.empty() ? @"Essential Sampler  ·  0.7.0" : [NSString stringWithUTF8String:status.c_str()], NSMakeRect(28, 840, 1180, 16), 10, status.empty() ? 0x65656f : 0xffb58a);
+    label(status.empty() ? @"Essential Sampler  ·  0.7.1" : [NSString stringWithUTF8String:status.c_str()], NSMakeRect(28, 840, 1180, 16), 10, status.empty() ? 0x65656f : 0xffb58a);
 }
 - (void)openFile {
     NSOpenPanel* panel = [NSOpenPanel openPanel]; panel.canChooseDirectories = NO; panel.allowsMultipleSelection = NO;
@@ -552,6 +571,10 @@ int keyboardPitch(NSEvent* event) {
     if (_hosted) [self releaseEditorFocus]; else [self.window makeFirstResponder:self];
     [self finishGesture];
     NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
+    if (_resizeRequest && NSPointInRect(p, NSMakeRect(editorWidth - 28, editorHeight - 28, 28, 28))) {
+        _drag = 11; _resizeStart = [self.window convertPointToScreen:event.locationInWindow]; _resizeSize = self.frame.size;
+        return;
+    }
     if (NSPointInRect(p, loadButton())) { [self openFile]; return; }
     for (int i = 0; i < 2; ++i) if (NSPointInRect(p, octaveButton(i))) {
         [self stopNotes]; _keyboardBase = std::clamp(_keyboardBase + (i ? 12 : -12), 0, 96); [self setNeedsDisplay:YES]; return;
@@ -611,6 +634,13 @@ int keyboardPitch(NSEvent* event) {
     }
 }
 - (void)mouseDragged:(NSEvent*)event {
+    if (_drag == 11) {
+        NSPoint screen = [self.window convertPointToScreen:event.locationInWindow];
+        double dx = screen.x - _resizeStart.x, dy = (_resizeStart.y - screen.y) * editorWidth / editorHeight;
+        double width = std::clamp(_resizeSize.width + (std::abs(dx) >= std::abs(dy) ? dx : dy), double(editorMinWidth), double(editorMaxWidth));
+        if (_resizeRequest) _resizeRequest(NSMakeSize(std::round(width), std::round(width * editorHeight / editorWidth)));
+        return;
+    }
     NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
     auto sample = _model->samples.snapshot(); double minGap = sample ? 2.0 / sample->frames() : .0001;
     double t = [self timeAt:p.x];

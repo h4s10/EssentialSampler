@@ -1,3 +1,13 @@
+# Changelog
+
+## 0.7.1 — 2026-11-29
+
+- Fixed fixed-size macOS AU/VST3 editors: AU advertises Cocoa autoresizing and VST3 accepts host size changes.
+- Added a bottom-right resize grip (60–200%) and a resizable standalone window.
+- Scaled native controls and mouse coordinates together with the editor, preserving parameter editing and keyboard focus.
+- Added resize regressions for AU frame notifications, VST3 host acceptance/refusal, size limits and scaled controls.
+- Plugin identifiers, DSP and saved-state format are unchanged. Windows editor behavior is unchanged.
+
 # 0.7.0
 
 - First stable release with macOS arm64 AU/VST3/standalone and Windows x64 VST3/standalone packages.

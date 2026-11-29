@@ -6,7 +6,7 @@ The instrument appears in your DAW as **hasio → Essential Sampler**. Previousl
 
 ![Essential Sampler sampler interface with waveform overview, loop editor, pitch and time controls, envelopes and keyboard](docs/preview.png)
 
-[Download v0.7.0](https://github.com/h4s10/EssentialSampler/releases/tag/v0.7.0) · [User guide](docs/USAGE.md) · [Build and test](docs/DEVELOPMENT.md) · [Changelog](CHANGELOG.md)
+[Download v0.7.1](https://github.com/h4s10/EssentialSampler/releases/tag/v0.7.1) · [User guide](docs/USAGE.md) · [Build and test](docs/DEVELOPMENT.md) · [Changelog](CHANGELOG.md)
 
 ## Requirements and release status
 
@@ -15,7 +15,7 @@ The instrument appears in your DAW as **hasio → Essential Sampler**. Previousl
 - A VST3 host, or Logic Pro / another AUv2 instrument host. The standalone app does not require a DAW.
 - macOS binaries are **ad-hoc signed**, not Developer ID signed or notarized. Windows binaries are unsigned.
 
-**0.7.0 is the first stable release.** Automated tests exercise DSP, decoders, plugin loading, state and native editor behavior. Windows builds run on a native Windows CI runner. Commercial DAW compatibility and system AU validation are separate from these tests; see [verification details](docs/VERIFICATION.md).
+**0.7.1 adds resizable macOS editors.** Automated tests exercise DSP, decoders, plugin loading, state and native editor behavior. Windows builds run on a native Windows CI runner. Commercial DAW compatibility and system AU validation are separate from these tests; see [verification details](docs/VERIFICATION.md).
 
 ## Install on macOS
 
@@ -36,7 +36,7 @@ The installer verifies each bundle's signature and identity, removes download qu
 
 Version 0.6.0 could immediately run validation before macOS discovered the new component. A message such as `FATAL ERROR: didn't find the component` means discovery failed; audio/DSP validation has not started.
 
-Use the latest **0.7.0 installer**, or run `Repair-AU.command` from its archive to repair the existing installation without replacing the plugin. The repair verifies the installed bundle, handles its quarantine flag, and refreshes the current user's Audio Unit registrar if the component is missing. It then waits briefly for registration and runs:
+Use the latest **0.7.1 installer**, or run `Repair-AU.command` from its archive to repair the existing installation without replacing the plugin. The repair verifies the installed bundle, handles its quarantine flag, and refreshes the current user's Audio Unit registrar if the component is missing. It then waits briefly for registration and runs:
 
 ```sh
 arch -arm64 auval -v aumu HsLp Hasi
@@ -48,7 +48,7 @@ If the component **is listed** but validation fails, keep the validation log pri
 
 ## Install on Windows
 
-1. Download **EssentialSampler-0.7.0-Windows-x64-VST3.zip** or **…-all.zip**, and extract the entire archive.
+1. Download **EssentialSampler-0.7.1-Windows-x64-VST3.zip** or **…-all.zip**, and extract the entire archive.
 2. Close your DAW and run **Install.cmd**. Accept the Windows administrator prompt to install into `C:\Program Files\Common Files\VST3`. The installer verifies the packaged binary checksum and keeps a backup of an existing version.
 3. Reopen the DAW, rescan VST3 plugins and select **hasio → Essential Sampler**. You can also copy the entire **Essential Sampler.vst3** folder to that directory manually; keep its `Contents` hierarchy intact.
 
@@ -61,6 +61,10 @@ Windows SmartScreen may ask for confirmation because these builds are unsigned. 
 Use `Install.command` from the new release with your DAW closed. It installs **Essential Sampler.vst3** / **Essential Sampler.component** and backs up the old Hasio Loop bundles outside their scanned file extensions. This prevents duplicate plugins with the same internal identity. Reopen or rescan your DAW to refresh the displayed name.
 
 Existing project folders do not need to be renamed. No audio settings or sample-state format have changed.
+
+## Window size on macOS
+
+Drag the grip in the bottom-right corner of the plugin to scale the interface (60–200%). AU advertises a resizable Cocoa view; VST3 also supports host-driven resizing. The standalone window can be resized from its edges. Windows keeps its existing fixed-size editor.
 
 ## Features
 
@@ -99,7 +103,7 @@ bash scripts/test.sh
 bash scripts/package.sh
 ```
 
-Bundles are written to `releases/0.7.0/`; zip archives are written to `releases/`. See [development documentation](docs/DEVELOPMENT.md) for architecture, validation and installation commands.
+Bundles are written to `releases/0.7.1/`; zip archives are written to `releases/`. See [development documentation](docs/DEVELOPMENT.md) for architecture, validation and installation commands.
 
 ### Windows
 

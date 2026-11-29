@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(EssentialSampler VERSION 0.7.0 LANGUAGES CXX)
+project(EssentialSampler VERSION 0.7.1 LANGUAGES CXX)
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Use this build for Windows x64; use scripts/build.sh on macOS.")
 endif()

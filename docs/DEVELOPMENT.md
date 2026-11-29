@@ -10,7 +10,7 @@ bash scripts/test.sh
 bash scripts/package.sh
 ```
 
-Builds are local and do not fetch dependencies. The output formats are `Essential Sampler.vst3`, `Essential Sampler.component` and `Essential Sampler.app` under `releases/0.7.0/`. All are ad-hoc signed.
+Builds are local and do not fetch dependencies. The output formats are `Essential Sampler.vst3`, `Essential Sampler.component` and `Essential Sampler.app` under `releases/0.7.1/`. All are ad-hoc signed.
 
 ## Build on Windows
 
@@ -59,13 +59,13 @@ AU parameters expose physical units and convert to the same normalized engine va
 
 ```sh
 python3 tests/installer_tests.py
-./build/au_host_tests "$PWD/releases/0.7.0/Essential Sampler.component" --direct
+./build/au_host_tests "$PWD/releases/0.7.1/Essential Sampler.component" --direct
 ```
 
 Direct ABI tests do **not** prove OS discovery or Logic compatibility. On a Mac with system registry access, also run:
 
 ```sh
-./build/au_host_tests "$PWD/releases/0.7.0/Essential Sampler.component" validate
+./build/au_host_tests "$PWD/releases/0.7.1/Essential Sampler.component" validate
 bash scripts/install-au.command
 arch -arm64 auval -v aumu HsLp Hasi
 ```

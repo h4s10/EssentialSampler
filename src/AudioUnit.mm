@@ -346,7 +346,11 @@ extern "C" __attribute__((visibility("default"))) AudioComponentPlugInInterface*
 @implementation HasioLoopAUContainer { HLView* _editor; std::shared_ptr<au::Context> _context; }
 - (instancetype)initWithContext:(std::shared_ptr<au::Context>)context {
     if((self=[super initWithFrame:NSMakeRect(0,0,hasio::editorWidth,hasio::editorHeight)])){
+        self.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;
+        self.postsFrameChangedNotifications=YES;
         _context=context;_editor=[[HLView alloc]initWithModel:context->model];[_editor setHosted:YES];[self addSubview:_editor];
+        __weak HasioLoopAUContainer* weakView=self;
+        [_editor setResizeRequest:[weakView](NSSize size){[weakView setFrameSize:size];}];
         std::weak_ptr<au::Context> weak=context;
         auto gesture=[weak](uint32_t id,AudioUnitEventType type){if(auto c=weak.lock()){std::lock_guard<std::mutex> lock(c->mutex);if(!c->instance)return;
             AudioUnitEvent event{};event.mEventType=type;event.mArgument.mParameter={c->instance,id,0,0};AUEventListenerNotify(nullptr,nullptr,&event);}};

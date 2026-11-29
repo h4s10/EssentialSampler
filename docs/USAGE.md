@@ -95,3 +95,7 @@ Conventional upward MIDI resampling can alias. There is no formant preservation 
 ## Windows details
 
 The Windows editor uses the same controls and parameter ranges. Mouse wheel zooms the detailed waveform; Shift-wheel and horizontal scrolling pan. Pinch is supported when the touchpad driver delivers Windows zoom gestures. The standalone opens the default Windows audio output. Use your DAW audio settings when running VST3.
+
+## Resize the macOS window
+
+Drag the small diagonal grip at the bottom right to scale the complete interface from 60% to 200%. AU/VST3 hosts that provide window resize handles can also resize the editor. The standalone app supports normal window resizing. Windows retains its fixed-size editor.
