@@ -25,8 +25,10 @@
 ## Task 2 — release and installation
 - [x] Bump version to 0.7.1, build number 12; update release documentation.
 - [x] Package signed AU/VST3/app archives and checksums.
-- [ ] Commit, push and publish v0.7.1 on GitHub when authentication is available.
+- [x] Commit, push and publish v0.7.1 on GitHub when authentication is available.
 - [x] Back up/update ~/Dev/HasioLoop; install AU and VST3 using existing installer.
 - [x] Run AU validation and verify installed versions/signatures; test Logic if available.
 
 Verification: full macOS suite green; independent reviewer found no Critical/Important issues. Targeted installed AU validation passed (0.7.1). Logic opened 0.7.1; automated drag unavailable, so live Logic resize remains unverified.
+
+Release v0.7.1 published. Follow-up: Windows build and seven CTest suites passed, but installed-package smoke still referenced the old 0.7.0 directory; corrected its release version and reran CI. No plugin binary changes.
